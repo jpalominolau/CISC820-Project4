@@ -11,6 +11,8 @@ def main():
     print("X shape:", X.shape)
 
     mean_face, U, variance_percent = pca.compute_pca(X)
+    for i in range(10):
+        print("PC", i + 1, "explains", round(variance_percent[i], 1), "% of the variance")
     print("First 10 PCs explain", round(variance_percent[0:10].sum(), 1), "% of the variance")
     print("PCs needed for 90% of the variance:", pca.number_of_pcs_for(variance_percent, 90))
     pca.save_eigenfaces(mean_face, U, 11, load_faces.IMAGE_HEIGHT, load_faces.IMAGE_WIDTH, "eigenfaces.png")
