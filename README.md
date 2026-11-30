@@ -28,8 +28,8 @@ The program ends when you close the windows.
 ## Files
 
 * `att_faces/` the face dataset (folders s1 to s40, photos 1.pgm to 10.pgm)
-* `non_faces_train/` 20 photos that are not faces, used to train part 3
-* `non_faces/` two photos that are not faces, used to test part 3
+* `non_faces_train/` 32 photos that are not faces, used to train part 3
+* `non_faces/` 12 photos that are not faces, used to test part 3
 * `load_faces.py` loads the 400 photos into a matrix (one photo per column)
 * `main.py` runs all the parts in order
 
