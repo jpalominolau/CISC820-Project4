@@ -1,10 +1,12 @@
+import os
 import numpy
 from PIL import Image
-import pca
-import reconstruction
+import identification
 
 TRAINING_SUBJECTS = 35
 TRAINING_IMAGES_PER_SUBJECT = 8
+FACE = 1
+NOT_FACE = 2
 
 
 def split_train_test(X, labels):
@@ -27,25 +29,34 @@ def load_non_face(path, height, width):
     return numpy.array(image).astype(float).reshape(-1)
 
 
-def error_of(image, mean_face, U, number_of_pcs):
-    reconstructed = reconstruction.reconstruct(image, mean_face, U, number_of_pcs)
-    return reconstruction.relative_error(image, reconstructed)
+def load_non_face_folder(folder, height, width):
+    names = sorted(os.listdir(folder))
+    images = numpy.zeros((height * width, len(names)))
+    for i in range(len(names)):
+        images[:, i] = load_non_face(folder + "/" + names[i], height, width)
+    return images, names
 
 
-def train(X_train):
-    mean_face, U, variance_percent = pca.compute_pca(X_train)
-    number_of_pcs = pca.number_of_pcs_for(variance_percent, 90)
-    threshold = 0
-    for column in range(X_train.shape[1]):
-        error = error_of(X_train[:, column], mean_face, U, number_of_pcs)
-        if error > threshold:
-            threshold = error
-    return mean_face, U, number_of_pcs, threshold
+def train(X_faces, X_non_faces, mean_face, U, number_of_pcs):
+    X_all = numpy.hstack((X_faces, X_non_faces))
+    labels = []
+    for i in range(X_faces.shape[1]):
+        labels.append(FACE)
+    for i in range(X_non_faces.shape[1]):
+        labels.append(NOT_FACE)
+    Z = identification.features(X_all, mean_face, U, number_of_pcs)
+    Y = identification.indicator_matrix(labels, 2)
+    return identification.train(Z, Y)
 
 
-def count_faces(X_test, mean_face, U, number_of_pcs, threshold):
+def classify(W, images, mean_face, U, number_of_pcs):
+    Z = identification.features(images, mean_face, U, number_of_pcs)
+    return identification.predict(W, Z)
+
+
+def count_faces(predicted):
     count = 0
-    for column in range(X_test.shape[1]):
-        if error_of(X_test[:, column], mean_face, U, number_of_pcs) <= threshold:
+    for i in range(len(predicted)):
+        if predicted[i] == FACE:
             count = count + 1
     return count

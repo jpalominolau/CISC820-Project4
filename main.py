@@ -24,19 +24,23 @@ def main():
 
     train_columns, test_known_columns, test_unknown_columns = face_recognition.split_train_test(X, labels)
     X_train = X[:, train_columns]
-    mean_train, U_train, number_of_pcs, threshold = face_recognition.train(X_train)
-    print("Training images:", len(train_columns), "- PCs used:", number_of_pcs, "- threshold:", round(threshold, 1), "%")
-    known = face_recognition.count_faces(X[:, test_known_columns], mean_train, U_train, number_of_pcs, threshold)
-    print("Left-out 2 x 35 images recognized as face:", known, "of", len(test_known_columns))
-    unknown = face_recognition.count_faces(X[:, test_unknown_columns], mean_train, U_train, number_of_pcs, threshold)
-    print("Left-out 10 x 5 images recognized as face:", unknown, "of", len(test_unknown_columns))
-    for name in ["cat_with_cool_glasses.jpg", "machupicchu.jpg"]:
-        image = face_recognition.load_non_face("non_faces/" + name, load_faces.IMAGE_HEIGHT, load_faces.IMAGE_WIDTH)
-        error = face_recognition.error_of(image, mean_train, U_train, number_of_pcs)
-        if error <= threshold:
-            print(name, "- error", round(error, 1), "% - face")
+    mean_train, U_train, variance_train = pca.compute_pca(X_train)
+    number_of_pcs = pca.number_of_pcs_for(variance_train, 90)
+    print("Training images:", len(train_columns), "- PCs used:", number_of_pcs)
+
+    X_non_faces_train, names_train = face_recognition.load_non_face_folder("non_faces_train", load_faces.IMAGE_HEIGHT, load_faces.IMAGE_WIDTH)
+    W_face = face_recognition.train(X_train, X_non_faces_train, mean_train, U_train, number_of_pcs)
+    predicted = face_recognition.classify(W_face, X[:, test_known_columns], mean_train, U_train, number_of_pcs)
+    print("Left-out 2 x 35 images recognized as face:", face_recognition.count_faces(predicted), "of", len(test_known_columns))
+    predicted = face_recognition.classify(W_face, X[:, test_unknown_columns], mean_train, U_train, number_of_pcs)
+    print("Left-out 10 x 5 images recognized as face:", face_recognition.count_faces(predicted), "of", len(test_unknown_columns))
+    X_non_faces_test, names_test = face_recognition.load_non_face_folder("non_faces", load_faces.IMAGE_HEIGHT, load_faces.IMAGE_WIDTH)
+    predicted = face_recognition.classify(W_face, X_non_faces_test, mean_train, U_train, number_of_pcs)
+    for i in range(len(names_test)):
+        if predicted[i] == face_recognition.FACE:
+            print(names_test[i], "- face")
         else:
-            print(name, "- error", round(error, 1), "% - not a face")
+            print(names_test[i], "- not a face")
 
     Z_train = identification.features(X_train, mean_train, U_train, number_of_pcs)
     Y_train = identification.indicator_matrix(labels[train_columns], face_recognition.TRAINING_SUBJECTS)
